@@ -1,0 +1,127 @@
+<dashboard version="2" theme="dark">
+  <label>Setup Guide</label>
+  <description>Step-by-step guide to configure Event Builder For Splunk: create HEC token, configure the desktop app, verify ingestion, and enable correlation rules.</description>
+  <definition><![CDATA[
+{
+  "title": "Setup Guide -- Event Builder For Splunk",
+  "description": "Configure your environment in 4 steps to start sending events from the desktop application.",
+  "layout": {
+    "type": "grid",
+    "options": {
+      "width": 1440,
+      "height": 1950,
+      "backgroundColor": "#171D21"
+    },
+    "structure": [
+      {
+        "item": "viz_step1",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 380
+        }
+      },
+      {
+        "item": "viz_step2",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 380,
+          "w": 1440,
+          "h": 320
+        }
+      },
+      {
+        "item": "viz_step3",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 700,
+          "w": 1440,
+          "h": 350
+        }
+      },
+      {
+        "item": "viz_step4",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 1050,
+          "w": 1440,
+          "h": 500
+        }
+      },
+      {
+        "item": "viz_verify",
+        "type": "block",
+        "position": {
+          "x": 0,
+          "y": 1550,
+          "w": 1440,
+          "h": 400
+        }
+      }
+    ]
+  },
+  "dataSources": {
+    "ds_index_verify": {
+      "type": "ds.search",
+      "options": {
+        "query": "| tstats count WHERE `eb_all_indexes` BY index | sort -count",
+        "queryParameters": {
+          "earliest": "-15m",
+          "latest": "now"
+        }
+      }
+    }
+  },
+  "visualizations": {
+    "viz_step1": {
+      "type": "viz.markdown",
+      "options": {
+        "markdown": "## Step 1: Create a HEC token\n\n1. Open **Settings**, **Data inputs**, **HTTP Event Collector**\n2. Click **New Token** and name it `event_builder_hec`\n3. Leave **Source type** on **Automatic**. The desktop application sets the sourcetype of every event\n4. Under **Input Settings**, allow all 21 indexes of this app: web, network, linux, windows, dns, vpn, aws, gcp, ids, email, o365, database, proxy, kubernetes, edr, identity, virtualization, saas, monitoring, itsm, pam\n5. Click **Review**, then **Submit**, and copy the token value\n\nIn **Global Settings**, make sure **All Tokens** is set to **Enabled** and note the port (8088 by default) and whether SSL is on.\n\n**Use a test system.** The index names are common ones. On a Splunk system that already stores real data in indexes with these names, the simulated events are mixed in with it.",
+        "backgroundColor": "#1C2A35"
+      },
+      "title": "Step 1: Create a HEC token"
+    },
+    "viz_step2": {
+      "type": "viz.markdown",
+      "options": {
+        "markdown": "## Step 2: Connect the desktop application\n\nDownload the desktop application for Windows, macOS or Linux from [GitHub](https://github.com/Reallysec/splunk-event-builder/releases/latest). On its **Connection** page, fill in:\n\n- **HEC URL**: `https://your-splunk-host:8088`, or `http://` if SSL is off for HEC\n- **HEC Token**: the value copied in step 1\n- **Verify SSL certificate**: leave on. Turn it off only for a test system with a self-signed certificate\n\nThen click **Test Connection**. If it fails, check that port 8088 can be reached from your computer.",
+        "backgroundColor": "#1C2A35"
+      },
+      "title": "Step 2: Connect the desktop application"
+    },
+    "viz_step3": {
+      "type": "viz.markdown",
+      "options": {
+        "markdown": "## Step 3: Send events\n\n1. On the log page, pick the sourcetypes to simulate\n2. Set the number of events per second and click **Start**\n3. Open the **Live Monitor** dashboard, or look at the table at the bottom of this page\n\nYou can also run this search:\n\n```\n| tstats count WHERE `eb_all_indexes` BY index, sourcetype\n| sort -count\n```\n\nIf an index stays empty, check that the HEC token is allowed to write to it.",
+        "backgroundColor": "#1C2A35"
+      },
+      "title": "Step 3: Send events"
+    },
+    "viz_step4": {
+      "type": "viz.markdown",
+      "options": {
+        "markdown": "## Step 4: Turn on the detection rules\n\nAll 10 rules are off after installation. To turn one on, open **Settings**, **Searches, reports, and alerts**, set the app filter to **Event Builder For Splunk**, and choose **Edit**, **Enable**.\n\n- **Brute Force Login Detected**: Detects 10 or more failed sign-ins for the same account within 5 minutes, from one or many source addresses, across Windows, Linux, Okta, Entra ID and VPN.\n- **Impossible Travel Detected**: Detects the same user signing in successfully from two or more countries within 30 minutes (Okta and Entra ID).\n- **MFA Bypass or Factor Deactivation**: Detects an Okta MFA factor being deactivated and the same user signing in successfully within the next 60 minutes.\n- **Privileged Container Created in K8s**: Detects creation of pods that are privileged, run as root, or use the host PID or network namespace. Needs audit events that include requestObject (audit level Request or RequestResponse).\n- **AWS IAM Privilege Escalation**: Detects AWS IAM calls that can raise privileges: attaching or writing policies with administrator access, and creating access keys.\n- **Lateral Movement Pass-the-Hash**: Detects one account using NTLM network logons (EventCode 4624, LogonType 3) on 3 or more hosts within 10 minutes.\n- **C2 Beaconing Pattern Detected**: Detects command-and-control traffic: Suricata alerts in a command-and-control category, or steady allowed connections between the same two addresses for 10 or more minutes.\n- **Data Exfiltration via Proxy**: Detects one user moving more than 200 MB through the proxy with POST, PUT or CONNECT requests within one hour, leaving out business URL categories.\n- **Credential Dumping Tool Detected**: Detects credential dumping: credential access detections from CrowdStrike and Microsoft Defender, and Windows 4656 or 4663 access to lsass.exe.\n- **PAM Secret Accessed Outside Hours**: Detects CyberArk and HashiCorp Vault activity between 22:00 and 06:00 or at weekends, in the time zone of the Splunk server.\n\nDesktop application 2.0.2 does not simulate MFA deactivation or privileged pods. The MFA and Kubernetes rules therefore stay silent unless such events come from another source.",
+        "backgroundColor": "#1C2A35"
+      },
+      "title": "Step 4: Turn on the detection rules"
+    },
+    "viz_verify": {
+      "type": "viz.table",
+      "dataSources": {
+        "primary": "ds_index_verify"
+      },
+      "options": {
+        "backgroundColor": "transparent",
+        "count": 21
+      },
+      "title": "Live: Events per Index (last 15 minutes)"
+    }
+  }
+}
+  ]]></definition>
+</dashboard>

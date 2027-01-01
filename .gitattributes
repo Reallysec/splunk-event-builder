@@ -1,0 +1,2 @@
+# Line continuations in Splunk .conf files break with CRLF
+splunk-app/** text=auto eol=lf

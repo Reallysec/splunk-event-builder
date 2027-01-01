@@ -1,5 +1,17 @@
 # Changelog
 
+## Splunk app 2.1.0 — 2027-01-01
+
+The source of the companion app is now in this repository, in `splunk-app/`.
+
+- Field extractions rewritten to match the events the desktop application sends
+- All 10 detection rules rewritten
+- Dashboard panels that stayed empty or counted the wrong events fixed
+- Live Monitor refreshes every 10 seconds instead of using real-time searches
+- Line-breaking and timestamp settings removed, because they also affected real data with the same sourcetype names
+- New macros `eb_normalize` and `eb_auth_failures`
+- App icon and updated setup guide
+
 ## v2.0.2 — 2027-01-01
 
 ### Fixes
