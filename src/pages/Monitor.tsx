@@ -33,6 +33,7 @@ export function Monitor() {
           invoke("send_hec_events", {
             hecUrl:   connection.hecUrl,
             hecToken: connection.hecToken,
+            verifySsl: connection.verifySsl,
             events,
           }).then((msg) => {
             setHecStatus({ ok: true, msg: String(msg) });

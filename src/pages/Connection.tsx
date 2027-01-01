@@ -29,7 +29,7 @@ export function Connection() {
   async function handleTest() {
     setTesting(true);
     try {
-      await invoke("test_splunk_connection", { url: draft.splunkUrl, token: draft.splunkToken });
+      await invoke("test_splunk_connection", { url: draft.splunkUrl, token: draft.splunkToken, verifySsl: draft.verifySsl });
       setConnected(true);
     } catch (err) {
       setConnected(false, String(err));
@@ -116,14 +116,6 @@ export function Connection() {
                   </button>
                 </div>
               </Field>
-              <label className="flex items-center gap-2.5 cursor-pointer">
-                <input type="checkbox" checked={draft.verifySsl}
-                  onChange={e => patch({ verifySsl: e.target.checked })}
-                  className="w-3.5 h-3.5 accent-v-blue rounded" />
-                <span className="text-[12px]" style={{ color: "var(--v3)" }}>
-                  {c.verifySsl}
-                </span>
-              </label>
             </div>
           </motion.section>
 
@@ -154,6 +146,18 @@ export function Connection() {
               </Field>
             </div>
           </motion.section>
+
+          {/* Applies to both REST API and HEC */}
+          <motion.div variants={item} className="px-5 py-2">
+            <label className="flex items-center gap-2.5 cursor-pointer">
+              <input type="checkbox" checked={draft.verifySsl}
+                onChange={e => patch({ verifySsl: e.target.checked })}
+                className="w-3.5 h-3.5 accent-v-blue rounded" />
+              <span className="text-[12px]" style={{ color: "var(--v3)" }}>
+                {c.verifySsl}
+              </span>
+            </label>
+          </motion.div>
 
           {/* Action buttons */}
           <motion.div variants={item} className="flex gap-2.5">

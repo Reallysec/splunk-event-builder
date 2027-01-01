@@ -16,7 +16,7 @@ Built with [Tauri v2](https://tauri.app/) + React + TypeScript.
 
 ## Splunk Companion App
 
-Install the **[Event Builder For Splunk](https://splunkbase.splunk.com/)** companion app from Splunkbase to get:
+Install the **[Event Builder For Splunk](https://splunkbase.splunk.com/app/8561)** companion app from Splunkbase to get:
 
 - 21 pre-configured security indexes
 - Field extractions for all 42 sourcetypes
@@ -29,8 +29,9 @@ Install the **[Event Builder For Splunk](https://splunkbase.splunk.com/)** compa
 2. Create an HEC token: **Settings > Data Inputs > HTTP Event Collector > New Token**
 3. Open Event Builder For Splunk desktop app
 4. Go to **Settings > Connection**, enter your HEC URL and Token
-5. Click **Test Connection** to verify
-6. Select sourcetypes and click **Start**
+5. Keep **Verify SSL certificate** on. If Splunk uses a self-signed certificate, add its CA to your system trust store, or turn the option off on a trusted lab network only
+6. Click **Test Connection** to verify
+7. Select sourcetypes and click **Start**
 
 ## Supported Sourcetypes (42)
 
@@ -86,6 +87,10 @@ Output binaries will be in `src-tauri/target/release/bundle/`.
 Licensed under the [Apache License 2.0](LICENSE).
 
 Copyright 2025-2026 [Anhui Splunk Information Technology Co., Ltd.](https://reallysec.com)
+
+## Trademarks
+
+This is an independent project. It is not affiliated with, endorsed by, or sponsored by Splunk LLC or Cisco. Splunk is a trademark or registered trademark of Splunk LLC in the United States and other countries. All other product names and trademarks belong to their respective owners.
 
 ## Developer
 

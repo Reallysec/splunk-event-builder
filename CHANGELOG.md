@@ -1,6 +1,6 @@
 # Changelog
 
-## v2.0.1 — 2026-03-16
+## v2.0.1 — 2027-01-01
 
 Initial public release.
 
@@ -11,6 +11,9 @@ Initial public release.
 - Built with Tauri v2 + React + TypeScript
 - Persistent connection settings via localStorage
 - Live event preview and per-sourcetype controls
+
+### Security
+- TLS certificates are now verified for both the REST API and HEC, and verification is on by default. Turn off "Verify SSL certificate" only for self-signed certificates on a trusted network
 
 ### Supported Sourcetypes
 Endpoint, Network, Identity, Cloud (AWS/GCP/Azure/O365), EDR, PAM, Infrastructure, DNS, VPN, Proxy, Email, IDS, Database, ITSM, Monitoring, SaaS, Kubernetes/Docker
