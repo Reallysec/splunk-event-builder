@@ -182,4 +182,4 @@ Licensed under the [Apache License 2.0](LICENSE).
 
 Splunk is a trademark or registered trademark of Splunk LLC in the United States and other countries. Event Builder For Splunk is an independent project and is not affiliated with, endorsed by, or sponsored by Splunk LLC or Cisco; the name identifies the platform it works with. All other product names and trademarks belong to their respective owners.
 
-Copyright 2025-2026 [Anhui Splunk Information Technology Co., Ltd.](https://reallysec.com)
+Copyright 2025-2026 [Anhui Reallysec Information Technology Ltd.](https://reallysec.com)
