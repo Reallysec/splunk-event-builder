@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/logo.png" width="96" height="96" alt="Event Builder For Splunk">
+  <img src="public/logo.svg" width="96" height="96" alt="Event Builder For Splunk">
 </p>
 
 <h1 align="center">Event Builder For Splunk</h1>
@@ -114,8 +114,8 @@
 | Lateral Movement Pass-the-Hash（哈希传递横向移动） | 能，需要较多 Windows 事件 |
 | Data Exfiltration via Proxy（经代理外传数据） | 能，需要单个用户在一个完整整点小时内超过 200 MB |
 | PAM Secret Accessed Outside Hours（非工作时间访问特权凭据） | 仅在 22:00 至 06:00 或周末，以 Splunk 服务器时间为准 |
-| MFA Bypass or Factor Deactivation（MFA 被停用） | 暂不能：2.0.2 还不模拟它需要的事件 |
-| Privileged Container Created in K8s（创建特权容器） | 暂不能：2.0.2 还不模拟它需要的事件 |
+| MFA Bypass or Factor Deactivation（MFA 被停用） | 能，每 5 分钟模拟一次攻击（2.1.0 及以上） |
+| Privileged Container Created in K8s（创建特权容器） | 能，每 5 分钟模拟一次攻击（2.1.0 及以上） |
 
 ## 架构与数据边界
 
@@ -140,7 +140,7 @@ flowchart LR
 
 | 组件 | 支持情况 |
 |---|---|
-| Splunk Enterprise | 9.0 及以上；App 2.1.0 在 9.1、9.4 和 10.2 上测试过 |
+| Splunk Enterprise | 9.0 及以上；在 9.1、9.4 和 10.2 上测试过 |
 | Splunk Cloud | Splunkbase 标记为兼容，我们没有实测 |
 | 桌面程序 | Windows x64、macOS（Intel 与 Apple 芯片）、Linux x64 |
 

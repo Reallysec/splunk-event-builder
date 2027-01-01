@@ -29,6 +29,12 @@ export interface CheckResult {
   msg: string;
 }
 
+/** Error returned by the backend commands, see commands.rs */
+export interface CommandError {
+  kind: "connect" | "connectVerified" | "rejected";
+  detail: string;
+}
+
 export type GeneratorStatus = "stopped" | "running" | "paused";
 
 export interface RecentEvent {

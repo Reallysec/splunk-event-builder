@@ -4,6 +4,7 @@ import { LayoutGrid, Plug2, SlidersHorizontal, Activity, Settings, ScrollText } 
 import { useAppStore } from "../store/useAppStore";
 import { useT } from "../i18n/useT";
 import clsx from "clsx";
+import { HAS_WINDOW_BAR, WindowBar } from "./WindowBar";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { isConnected, status } = useAppStore();
@@ -26,9 +27,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         style={{ background: "var(--sidebar-bg)", borderColor: "var(--border)" }}
       >
         {/* Brand */}
-        <div className="h-14 px-5 flex items-center border-b" style={{ borderColor: "var(--border)" }}>
-          <div className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="logo" width={22} height={22} style={{ objectFit: "contain" }} />
+        <div data-tauri-drag-region className="h-14 px-5 flex items-center border-b" style={{ borderColor: "var(--border)" }}>
+          <div className="flex items-center gap-2.5 pointer-events-none">
+            <img src="/logo.svg" alt="logo" width={22} height={22} style={{ objectFit: "contain" }} />
             <span className="text-[13px] font-semibold tracking-tight whitespace-nowrap" style={{ color: "var(--v1)" }}>
               Splunk Event Builder
             </span>
@@ -90,20 +91,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-2">
               <span className={status === "running" ? "dot-amber" : "dot-gray"} />
               <span className="text-[11px] font-mono" style={{ color: "var(--v4)" }}>
-                {status}
+                {t.monitor[status]}
               </span>
             </div>
           )}
           <p className="text-[10px] font-mono pt-1" style={{ color: "var(--border-3)" }}>
-            Event Builder For Splunk v2.0.2
+            Event Builder For Splunk v2.1.0
           </p>
         </div>
       </aside>
 
       {/* ── Main ─────────────────────────────────────── */}
-      <main className="flex-1 overflow-auto grid-bg">
-        {children}
-      </main>
+      <div className="flex-1 min-w-0 flex flex-col grid-bg">
+        {HAS_WINDOW_BAR && <WindowBar />}
+        <main className="flex-1 min-h-0 overflow-auto">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/logo.png" width="96" height="96" alt="Event Builder For Splunk">
+  <img src="public/logo.svg" width="96" height="96" alt="Event Builder For Splunk">
 </p>
 
 <h1 align="center">Event Builder For Splunk</h1>
@@ -51,7 +51,7 @@ You need a Splunk **test system** (9.0 or later) where you may install an app an
    | Linux (x64) | `.deb`, `.rpm` or `.AppImage` |
 
    The installers are not code-signed yet, so Windows and macOS show a warning the first time.
-4. **Connect.** The interface starts in Chinese; switch to English on the **Settings** page (设置). On the **Connection** page, enter the HEC URL (`https://your-splunk-host:8088`) and the token, click **Test Connection**, then **Establish Connection**. The REST API fields are optional.
+4. **Connect.** On the **Connection** page, enter the HEC URL (`https://your-splunk-host:8088`) and the token, click **Test Connection**, then **Establish Connection**. The REST API fields are optional.
 5. **Send events.** Pick sourcetypes on the **Log Types** page, then click **Start** on the **Monitor** page.
 6. **Check the result** in Splunk on the **Live Monitor** dashboard of the app.
 
@@ -114,8 +114,8 @@ All 10 rules are off after installation. Turn them on in Splunk under **Settings
 | Lateral Movement Pass-the-Hash | Yes, with many Windows events |
 | Data Exfiltration via Proxy | Yes, once a user passes 200 MB within one full clock hour |
 | PAM Secret Accessed Outside Hours | Only between 22:00 and 06:00 or at weekends, Splunk server time |
-| MFA Bypass or Factor Deactivation | Not yet: 2.0.2 does not simulate the event it needs |
-| Privileged Container Created in K8s | Not yet: 2.0.2 does not simulate the event it needs |
+| MFA Bypass or Factor Deactivation | Yes, one attack every 5 minutes (2.1.0 or later) |
+| Privileged Container Created in K8s | Yes, one attack every 5 minutes (2.1.0 or later) |
 
 ## Architecture and data boundary
 
@@ -140,7 +140,7 @@ flowchart LR
 
 | Component | Supported |
 |---|---|
-| Splunk Enterprise | 9.0 and later; app 2.1.0 tested on 9.1, 9.4 and 10.2 |
+| Splunk Enterprise | 9.0 and later; tested on 9.1, 9.4 and 10.2 |
 | Splunk Cloud | Marked compatible by Splunkbase; not tested by us |
 | Desktop application | Windows x64, macOS (Intel and Apple silicon), Linux x64 |
 

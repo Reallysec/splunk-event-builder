@@ -1,5 +1,28 @@
 # Changelog
 
+## v2.1.0 — 2027-01-01
+
+### Features
+- Simulates two attacks, each every 5 minutes: an Okta MFA factor is deactivated and the same user signs in 30 seconds later, and a privileged Kubernetes pod is created. With them, the events for all 10 detection rules of the Splunk app are simulated
+- Windows events 4648 (sign-in with explicit credentials) and 4769 (Kerberos service ticket) have their own content. Before, they were sent as event 4672
+- New logo
+- Windows: the system title bar is gone. The minimize, maximize and close buttons are part of the interface
+
+### Fixes
+- Status and error messages follow the language of the interface. Before, some were always in Chinese
+- The first start uses the system language. Before, it was always Chinese. A language you already chose is kept
+- Time stamps inside the events are correct: `linux:audit` was in milliseconds, `vmware:esxi:syslog` had the fraction twice, and `access_combined` always had the time zone +0800
+
+### Security
+- Two unused commands that could read and write any file were removed
+
+## Splunk app 2.1.1 — 2027-01-01
+
+- Overview: the bar charts show the names of all indexes and domains
+- Setup guide: explains which desktop version the MFA and Kubernetes rules need
+- New app icon
+- Company name corrected
+
 ## Splunk app 2.1.0 — 2027-01-01
 
 The source of the companion app is now in this repository, in `splunk-app/`.
