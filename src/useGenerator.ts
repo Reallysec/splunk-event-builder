@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useAppStore } from "./store/useAppStore";
 import { TRANSLATIONS } from "./i18n/translations";
 import { generateEvents } from "./utils/eventGenerator";
+import { describeError } from "./utils/describeError";
 
 const TICK_MS = 1000;
 // Skip new batches when Splunk answers this much slower than we send.
@@ -63,19 +64,22 @@ export function useGenerator() {
       }
 
       inFlight.current++;
-      invoke<string>("send_hec_events", { hecUrl, hecToken, verifySsl, events })
-        .then((msg) => {
+      invoke("send_hec_events", { hecUrl, hecToken, verifySsl, events })
+        .then(() => {
           const now = useAppStore.getState();
           if (now.runId !== runId) return;
           now.addSentEvents(events.length);
           events.forEach((e) => { accepted[e.index] = (accepted[e.index] ?? 0) + 1; });
           if (!active) flush(); // answered after pause or stop, no tick will pick it up
-          if (now.status !== "stopped") now.setHecStatus({ ok: true, msg });
+          if (now.status !== "stopped") {
+            const msg = TRANSLATIONS[now.language].monitor.sent.replace("{n}", String(events.length));
+            now.setHecStatus({ ok: true, msg });
+          }
         })
         .catch((err) => {
           const now = useAppStore.getState();
           if (now.runId === runId && now.status !== "stopped") {
-            now.setHecStatus({ ok: false, msg: String(err) });
+            now.setHecStatus({ ok: false, msg: describeError(err, now.language) });
           }
         })
         .finally(() => { inFlight.current--; });

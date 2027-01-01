@@ -5,7 +5,7 @@
     "id": {
       "group": null,
       "name": "event_builder_for_splunk",
-      "version": "2.1.0"
+      "version": "2.1.1"
     },
     "author": [
       {

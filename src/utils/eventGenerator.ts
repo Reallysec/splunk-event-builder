@@ -10,6 +10,20 @@ const rand = (min: number, max: number) => Math.floor(Math.random() * (max - min
 const hex  = (n: number) => [...Array(n)].map(() => rand(0,15).toString(16)).join("");
 const ts   = () => new Date().toISOString().replace("T"," ").replace("Z","");
 const ms   = () => new Date().toISOString();
+const auditTs = () => (Date.now() / 1000).toFixed(3);
+// "+0800" for UTC+8; getTimezoneOffset() has the opposite sign
+const tzOffset = () => {
+  const min = -new Date().getTimezoneOffset();
+  const abs = Math.abs(min);
+  return `${min < 0 ? "-" : "+"}${String(Math.floor(abs / 60)).padStart(2, "0")}${String(abs % 60).padStart(2, "0")}`;
+};
+
+// Attacks that the detection rules look for. They come at a fixed interval, so that
+// they turn up at any rate and do not flood the rules at a high one.
+const ATTACK_INTERVAL_MS = 5 * 60_000;
+let nextPrivilegedPodAt = 0;
+let nextMfaAttackAt = 0;
+let mfaVictim: { user: string; loginAt: number } | null = null;
 
 const iip = () => pick([
   () => `10.${rand(0,10)}.${rand(0,255)}.${rand(1,254)}`,
@@ -81,6 +95,27 @@ const _arn = (svc: string, res: string) => `arn:aws:${svc}:${pick(AWS_REGIONS)}:
 
 const MITRE = ["T1059.001","T1055","T1078","T1003","T1021.002","T1053.005","T1136","T1547.001","T1204","T1566.001","T1190","T1110"];
 
+/** An MFA factor is deactivated, then the same user signs in half a minute later. */
+function nextMfaAttackStep(): { eventType: string; user: string } | null {
+  const now = Date.now();
+  if (mfaVictim) {
+    if (now < mfaVictim.loginAt) return null;
+    const step = { eventType: "user.session.start", user: mfaVictim.user };
+    mfaVictim = null;
+    return step;
+  }
+  if (now < nextMfaAttackAt) return null;
+  nextMfaAttackAt = now + ATTACK_INTERVAL_MS;
+  mfaVictim = { user: user(), loginAt: now + 30_000 };
+  return { eventType: "user.mfa.factor.deactivate", user: mfaVictim.user };
+}
+
+function isPrivilegedPodDue(): boolean {
+  if (Date.now() < nextPrivilegedPodAt) return false;
+  nextPrivilegedPodAt = Date.now() + ATTACK_INTERVAL_MS;
+  return true;
+}
+
 // ── Generators ────────────────────────────────────────────────────────────────
 const generators: Record<string, () => string> = {
 
@@ -114,6 +149,8 @@ const generators: Record<string, () => string> = {
     if (eid === 4740) return `${t} EventCode=4740 ComputerName=${computer} Keywords=Audit_Success SubjectUserSid=S-1-5-18 SubjectUserName=SYSTEM SubjectDomainName=NT_AUTHORITY TargetUserName=${u} TargetDomainName=CORP CallerComputerName=${pick(WIN_HOSTS)}`;
     if (eid === 4768) return `${t} EventCode=4768 ComputerName=${computer} Keywords=Audit_Success TargetUserName=${u} TargetDomainName=CORP TargetSid=${sid()} ServiceName=krbtgt ServiceSid=S-1-5-21-${rand(1000000000,3999999999)}-502 TicketOptions=0x40810010 Status=0x0 TicketEncryptionType=0x12 PreAuthType=2 IpAddress=::ffff:${iip()} IpPort=${port()} CertIssuerName= CertSerialNumber= CertThumbprint=`;
     if (eid === 4776) return `${t} EventCode=4776 ComputerName=${computer} Keywords=${pick(["Audit_Success","Audit_Failure","Audit_Failure"])} AuthenticationPackage=MICROSOFT_AUTHENTICATION_PACKAGE_V1_0 LogonAccount=${u} SourceWorkstation=${pick(WIN_HOSTS)} ErrorCode=${pick(["0x0","0x0","0x0","0xC0000064","0xC000006A","0xC0000234"])}`;
+    if (eid === 4648) return `${t} EventCode=4648 ComputerName=${computer} Keywords=Audit_Success SubjectUserSid=${sid()} SubjectUserName=${user()} SubjectDomainName=CORP SubjectLogonId=0x${hex(6)} TargetUserName=${u} TargetDomainName=CORP TargetServerName=${pick(WIN_HOSTS)} TargetInfo=${pick(WIN_HOSTS)} ProcessId=0x${hex(4)} ProcessName=${pick(WIN_PROCS)} IpAddress=${iip()} IpPort=${port()}`;
+    if (eid === 4769) return `${t} EventCode=4769 ComputerName=${computer} Keywords=Audit_Success TargetUserName=${u}@CORP.LOCAL TargetDomainName=CORP.LOCAL ServiceName=${pick(WIN_HOSTS)}$ ServiceSid=${sid()} TicketOptions=0x40810000 TicketEncryptionType=${pick(["0x12","0x12","0x12","0x17"])} IpAddress=::ffff:${iip()} IpPort=${port()} Status=0x0 TransmittedServices=-`;
     return `${t} EventCode=4672 ComputerName=${computer} Keywords=Audit_Success SubjectUserSid=${sid()} SubjectUserName=${u} SubjectDomainName=CORP SubjectLogonId=0x${hex(6)} PrivilegeList=SeSecurityPrivilege\n\t\t\tSeTakeOwnershipPrivilege\n\t\t\tSeLoadDriverPrivilege\n\t\t\tSeBackupPrivilege\n\t\t\tSeRestorePrivilege\n\t\t\tSeDebugPrivilege`;
   },
 
@@ -175,10 +212,10 @@ const generators: Record<string, () => string> = {
   "linux:audit": () => {
     const type = pick(["SYSCALL","USER_AUTH","USER_LOGIN","USER_CMD","EXECVE","PROCTITLE","ADD_USER","DEL_USER","USER_CHAUTHTOK","AVC","NETFILTER_PKT"]);
     const pid = rand(1000,65534); const uid = rand(0,9999);
-    if (type === "SYSCALL")   return `type=SYSCALL msg=audit(${Date.now()}.${rand(100,999)}:${rand(1,99999)}): arch=c000003e syscall=${pick([2,3,59,105,106,59,162,281])} success=${pick(["yes","yes","yes","no"])} exit=${rand(-1,0)} a0=0x${hex(6)} a1=0x${hex(6)} a2=0x${hex(4)} a3=0x0 items=2 ppid=${rand(1000,65534)} pid=${pid} auid=${uid} uid=${uid} gid=${uid} euid=${uid} suid=${uid} fsuid=${uid} egid=${uid} sgid=${uid} fsgid=${uid} tty=pts${rand(0,9)} ses=${rand(1,999)} comm="${pick(["bash","sudo","python3","sshd","cron"])}" exe="${pick(["/bin/bash","/usr/bin/sudo","/usr/bin/python3","/usr/sbin/sshd"])}" subj=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 key=${pick(["null","privileged","access","modify"])}`;
-    if (type === "USER_CMD")  return `type=USER_CMD msg=audit(${Date.now()}.${rand(100,999)}:${rand(1,99999)}): pid=${pid} uid=${uid} auid=${uid} ses=${rand(1,999)} subj=unconfined_u:unconfined_r:unconfined_t:s0 msg='cwd="${pick(["/root","/home/"+user(),"/var/log"])}" cmd="${pick(["id","whoami","cat /etc/passwd","find / -perm -4000","netstat -antp","ss -tulnp","ps aux","cat /etc/shadow"])}" terminal=pts/${rand(0,9)} res=success'`;
-    if (type === "AVC")       return `type=AVC msg=audit(${Date.now()}.${rand(100,999)}:${rand(1,99999)}): avc:  denied  { ${pick(["read","write","execute","open","create","unlink"])} } for  pid=${pid} comm="${pick(["nginx","apache2","mysqld","sshd"])}" name="${pick(["passwd","shadow","sudoers","ssl/private"])}" dev="sda1" ino=${rand(100000,999999)} scontext=system_u:system_r:${pick(["httpd_t","sshd_t","mysqld_t"])}:s0 tcontext=system_u:object_r:${pick(["shadow_t","cert_t","passwd_file_t"])}:s0 tclass=${pick(["file","dir","lnk_file"])} permissive=0`;
-    return `type=${type} msg=audit(${Date.now()}.${rand(100,999)}:${rand(1,99999)}): pid=${pid} uid=${uid} auid=${uid} ses=${rand(1,999)} subj=unconfined_u:unconfined_r:unconfined_t:s0 msg='op=${pick(["PAM:authentication","PAM:session_open","PAM:session_close","changing-password"])} grantors=pam_unix acct="${user()}" exe="${pick(["/usr/sbin/sshd","/usr/bin/login","/usr/bin/sudo"])}" hostname=${ip()} addr=${ip()} terminal=${pick(["ssh","pts/0","pts/1","tty1"])} res=${pick(["success","failed","failed"])}'`;
+    if (type === "SYSCALL")   return `type=SYSCALL msg=audit(${auditTs()}:${rand(1,99999)}): arch=c000003e syscall=${pick([2,3,59,105,106,59,162,281])} success=${pick(["yes","yes","yes","no"])} exit=${rand(-1,0)} a0=0x${hex(6)} a1=0x${hex(6)} a2=0x${hex(4)} a3=0x0 items=2 ppid=${rand(1000,65534)} pid=${pid} auid=${uid} uid=${uid} gid=${uid} euid=${uid} suid=${uid} fsuid=${uid} egid=${uid} sgid=${uid} fsgid=${uid} tty=pts${rand(0,9)} ses=${rand(1,999)} comm="${pick(["bash","sudo","python3","sshd","cron"])}" exe="${pick(["/bin/bash","/usr/bin/sudo","/usr/bin/python3","/usr/sbin/sshd"])}" subj=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 key=${pick(["null","privileged","access","modify"])}`;
+    if (type === "USER_CMD")  return `type=USER_CMD msg=audit(${auditTs()}:${rand(1,99999)}): pid=${pid} uid=${uid} auid=${uid} ses=${rand(1,999)} subj=unconfined_u:unconfined_r:unconfined_t:s0 msg='cwd="${pick(["/root","/home/"+user(),"/var/log"])}" cmd="${pick(["id","whoami","cat /etc/passwd","find / -perm -4000","netstat -antp","ss -tulnp","ps aux","cat /etc/shadow"])}" terminal=pts/${rand(0,9)} res=success'`;
+    if (type === "AVC")       return `type=AVC msg=audit(${auditTs()}:${rand(1,99999)}): avc:  denied  { ${pick(["read","write","execute","open","create","unlink"])} } for  pid=${pid} comm="${pick(["nginx","apache2","mysqld","sshd"])}" name="${pick(["passwd","shadow","sudoers","ssl/private"])}" dev="sda1" ino=${rand(100000,999999)} scontext=system_u:system_r:${pick(["httpd_t","sshd_t","mysqld_t"])}:s0 tcontext=system_u:object_r:${pick(["shadow_t","cert_t","passwd_file_t"])}:s0 tclass=${pick(["file","dir","lnk_file"])} permissive=0`;
+    return `type=${type} msg=audit(${auditTs()}:${rand(1,99999)}): pid=${pid} uid=${uid} auid=${uid} ses=${rand(1,999)} subj=unconfined_u:unconfined_r:unconfined_t:s0 msg='op=${pick(["PAM:authentication","PAM:session_open","PAM:session_close","changing-password"])} grantors=pam_unix acct="${user()}" exe="${pick(["/usr/sbin/sshd","/usr/bin/login","/usr/bin/sudo"])}" hostname=${ip()} addr=${ip()} terminal=${pick(["ssh","pts/0","pts/1","tty1"])} res=${pick(["success","failed","failed"])}'`;
   },
 
   // ── Network ───────────────────────────────────────────────────────────────────
@@ -227,7 +264,7 @@ const generators: Record<string, () => string> = {
   // ── Web ───────────────────────────────────────────────────────────────────────
   "access_combined": () => {
     const now = new Date();
-    const dateStr = `${String(now.getDate()).padStart(2,"0")}/${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][now.getMonth()]}/${now.getFullYear()}:${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}:${String(now.getSeconds()).padStart(2,"0")} +0800`;
+    const dateStr = `${String(now.getDate()).padStart(2,"0")}/${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][now.getMonth()]}/${now.getFullYear()}:${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}:${String(now.getSeconds()).padStart(2,"0")} ${tzOffset()}`;
     const method = pick(["GET","GET","GET","POST","PUT","DELETE","OPTIONS"]);
     const status = pick([200,200,200,201,301,302,304,400,401,403,404,404,500,503]);
     const bytes = status===304?0:(status>=500?rand(500,5000):(status>=400?rand(200,2000):rand(1000,999999)));
@@ -511,21 +548,30 @@ const generators: Record<string, () => string> = {
 
   // ── Kubernetes ────────────────────────────────────────────────────────────────
   "kube:apiserver:audit": () => {
-    const verb = pick(["get","get","list","watch","create","delete","patch","update"]);
-    const resource = pick(["pods","secrets","configmaps","deployments","services","nodes","namespaces","serviceaccounts","rolebindings","clusterrolebindings"]);
+    const attack = isPrivilegedPodDue();
+    const verb = attack ? "create" : pick(["get","get","list","watch","create","delete","patch","update"]);
+    const resource = attack ? "pods" : pick(["pods","secrets","configmaps","deployments","services","nodes","namespaces","serviceaccounts","rolebindings","clusterrolebindings"]);
     const ns = pick(["default","kube-system","monitoring","production","staging","kube-public"]);
-    const username = pick(["system:admin",`system:serviceaccount:${ns}:default`,user(),"system:kube-scheduler","system:kube-controller-manager"]);
-    const status = verb==="delete"||resource==="secrets"?pick([200,200,403,404]):pick([200,200,201,404]);
+    const username = attack ? user() : pick(["system:admin",`system:serviceaccount:${ns}:default`,user(),"system:kube-scheduler","system:kube-controller-manager"]);
+    const podName = `debug-${hex(5)}`;
+    const status = attack ? 201 : verb==="delete"||resource==="secrets"?pick([200,200,403,404]):pick([200,200,201,404]);
     return JSON.stringify({
       kind: "Event", apiVersion: "audit.k8s.io/v1",
-      level: pick(["Metadata","Request","RequestResponse"]),
+      level: attack ? "RequestResponse" : pick(["Metadata","Request","RequestResponse"]),
       auditID: `${hex(8)}-${hex(4)}-${hex(4)}-${hex(4)}-${hex(12)}`,
       stage: "ResponseComplete",
       requestURI: `/api/v1/namespaces/${ns}/${resource}${verb==="get"?"/"+pick(["nginx-deployment","redis-master","app-config","db-secret","frontend-svc"]):""}`,
       verb, user: { username, groups: [pick(["system:masters","system:authenticated","system:unauthenticated"])] },
       sourceIPs: [ip()], userAgent: pick([`kubectl/v1.29.0 (linux/amd64) kubernetes/3f7a50f`,`kube-apiserver/v1.29.0 (linux/amd64)`,ua()]),
-      objectRef: { resource, namespace: ns, name: pick(["nginx-deployment","redis-master","app-config","db-secret","frontend-svc",""]), apiVersion: "v1", apiGroup: resource==="deployments"||resource==="replicasets"?"apps":"" },
+      objectRef: { resource, namespace: ns, name: attack ? podName : pick(["nginx-deployment","redis-master","app-config","db-secret","frontend-svc",""]), apiVersion: "v1", apiGroup: resource==="deployments"||resource==="replicasets"?"apps":"" },
       responseStatus: { metadata: {}, code: status },
+      requestObject: attack ? {
+        kind: "Pod", apiVersion: "v1", metadata: { name: podName, namespace: ns },
+        spec: {
+          hostPID: true, hostNetwork: true,
+          containers: [{ name: "shell", image: "alpine:3.19", command: ["nsenter","-t","1","-m","-u","-i","-n","sh"], securityContext: { privileged: true, runAsUser: 0 } }],
+        },
+      } : undefined,
       requestReceivedTimestamp: ms(), stageTimestamp: ms(),
       annotations: verb==="get"&&resource==="secrets"?{"authorization.k8s.io/decision":"allow","authorization.k8s.io/reason":"RBAC: allowed by ClusterRoleBinding"}:{},
     });
@@ -638,9 +684,10 @@ const generators: Record<string, () => string> = {
 
   // ── Identity ──────────────────────────────────────────────────────────────────
   "OktaIM2:log": () => {
-    const eventType = pick(["user.session.start","user.authentication.sso","user.lifecycle.create","user.lifecycle.deactivate","policy.evaluate_sign_on","security.threat.detected","user.account.lock","group.user_membership.add","user.mfa.factor.update","app.oauth2.token.grant.access_token"]);
-    const u = user(); const srcIp = ip();
-    const outcome = eventType.includes("threat")||eventType.includes("lock")?pick(["FAILURE","DENIED"]):pick(["SUCCESS","SUCCESS","SUCCESS","FAILURE"]);
+    const attack = nextMfaAttackStep();
+    const eventType = attack?.eventType ?? pick(["user.session.start","user.authentication.sso","user.lifecycle.create","user.lifecycle.deactivate","policy.evaluate_sign_on","security.threat.detected","user.account.lock","group.user_membership.add","user.mfa.factor.update","app.oauth2.token.grant.access_token"]);
+    const u = attack?.user ?? user(); const srcIp = attack ? eip() : ip();
+    const outcome = attack ? "SUCCESS" : eventType.includes("threat")||eventType.includes("lock")?pick(["FAILURE","DENIED"]):pick(["SUCCESS","SUCCESS","SUCCESS","FAILURE"]);
     return JSON.stringify({
       eventType, actor: { id: `00u${hex(17)}`, type: "User", alternateId: `${u}@company.com`, displayName: u.charAt(0).toUpperCase()+u.slice(1)+" Smith" },
       client: { id: `${hex(8)}-${hex(4)}-${hex(4)}-${hex(4)}-${hex(12)}`, ipAddress: srcIp, geographicalContext: { city: pick(["Shanghai","Beijing","Singapore","New York","London"]), country: pick(["CN","SG","US","GB"]) }, userAgent: { rawUserAgent: ua(), os: pick(["Windows","Mac OS X","Android","iOS"]), browser: pick(["CHROME","FIREFOX","SAFARI","EDGE","OTHER"]) }, zone: pick(["null","DefaultIpZone","TrustedZone"]) },
@@ -655,7 +702,7 @@ const generators: Record<string, () => string> = {
 
   // ── Virtualization ────────────────────────────────────────────────────────────
   "vmware:esxi:syslog": () => {
-    const t = ms().slice(0,-1)+".000Z";
+    const t = ms();
     const h = pick(["esxi-host-01","esxi-host-02","esxi-host-03","vcenter-01"]);
     const vm = `VM-${pick(["web-prod","db-primary","app-server","jump-box","test-env"])}-${String(rand(1,99)).padStart(2,"0")}`;
     const opid = `opID=${hex(8)}-${hex(4)}-${rand(10,99)}`;

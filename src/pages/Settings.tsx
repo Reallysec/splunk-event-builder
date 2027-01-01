@@ -146,7 +146,7 @@ export function Settings() {
               </div>
               <div className="flex items-start justify-between gap-4">
                 <span className="text-[12px] font-mono" style={{ color: "var(--v3)" }}>{s.version}</span>
-                <span className="text-[12px] font-mono text-right" style={{ color: "var(--v2)" }}>2.0.2</span>
+                <span className="text-[12px] font-mono text-right" style={{ color: "var(--v2)" }}>2.1.0</span>
               </div>
             </div>
           </motion.section>

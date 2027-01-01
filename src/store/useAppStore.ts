@@ -85,7 +85,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   // Persisted preferences
   theme:      load<Theme>("eg-theme",    "dark"),
-  language:   load<Lang> ("eg-lang",     "zh"),
+  language:   load<Lang> ("eg-lang",     navigator.language.startsWith("zh") ? "zh" : "en"),
   defaultEps: load<number>("eg-eps",     200),
   autoStart:  load<boolean>("eg-auto",   false),
 

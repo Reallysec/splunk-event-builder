@@ -1,1 +1,1 @@
-{}
+{"window":{"identifier":"window","description":"Window buttons and dragging, drawn by the interface on Windows","local":true,"windows":["main"],"permissions":["core:event:default","core:window:default","core:window:allow-minimize","core:window:allow-toggle-maximize","core:window:allow-close","core:window:allow-start-dragging"],"platforms":["windows"]}}

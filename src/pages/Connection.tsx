@@ -5,6 +5,7 @@ import type { CheckResult } from "../types";
 import { useAppStore } from "../store/useAppStore";
 import { PageWrapper } from "../components/PageWrapper";
 import { useT } from "../i18n/useT";
+import { describeError } from "../utils/describeError";
 import { Eye, EyeOff, Loader2, CheckCircle2, XCircle } from "lucide-react";
 
 const item = { hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } };
@@ -32,7 +33,7 @@ export function Connection() {
       token
         ? invoke(command, { url, token, verifySsl: draft.verifySsl }).then(
             () => ({ ok: true, msg: c.connSuccess }),
-            (err) => ({ ok: false, msg: String(err) }),
+            (err) => ({ ok: false, msg: describeError(err, useAppStore.getState().language) }),
           )
         : Promise.resolve(null);
     const [rest, hec] = await Promise.all([

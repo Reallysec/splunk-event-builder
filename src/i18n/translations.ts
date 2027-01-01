@@ -10,6 +10,12 @@ export const TRANSLATIONS = {
       eventLog:   "日志预览",
       settings:   "设置",
     },
+    window: {
+      minimize: "最小化",
+      maximize: "最大化",
+      restore:  "还原",
+      close:    "关闭",
+    },
     dashboard: {
       category:          "Event Builder For Splunk",
       title:             "概览",
@@ -48,6 +54,9 @@ export const TRANSLATIONS = {
       testing:           "测试中…",
       establish:         "建立连接",
       connSaved:         "连接已保存",
+      connectFailed:     "连接失败",
+      certHint:          "如果 Splunk 使用自签名证书，请将其 CA 加入系统信任，或在连接配置中关闭“验证 SSL 证书”",
+      rejected:          "Splunk 拒绝了请求，请检查 Token 和地址",
     },
     logTypes: {
       category:          "配置",
@@ -76,6 +85,7 @@ export const TRANSLATIONS = {
       startToSee:        "启动后查看指标",
       hecSlow:           "Splunk 响应过慢，已跳过部分批次，实际速率低于设定值",
       noHecToken:        "HEC Token 未配置，请前往连接配置页面保存",
+      sent:              "已发送 {n} 条事件",
     },
     settings: {
       category:          "偏好",
@@ -122,6 +132,12 @@ export const TRANSLATIONS = {
       eventLog:   "Event Log",
       settings:   "Settings",
     },
+    window: {
+      minimize: "Minimize",
+      maximize: "Maximize",
+      restore:  "Restore",
+      close:    "Close",
+    },
     dashboard: {
       category:          "Event Builder For Splunk",
       title:             "Overview",
@@ -160,6 +176,9 @@ export const TRANSLATIONS = {
       testing:           "Testing…",
       establish:         "Establish Connection",
       connSaved:         "Connection saved",
+      connectFailed:     "Connection failed",
+      certHint:          "If Splunk uses a self-signed certificate, add its CA to the system trust store, or turn off “Verify SSL certificate” on the Connection page",
+      rejected:          "Splunk refused the request. Check the token and the URL",
     },
     logTypes: {
       category:          "Configuration",
@@ -188,6 +207,7 @@ export const TRANSLATIONS = {
       startToSee:        "Start to see metrics",
       hecSlow:           "Splunk is responding too slowly. Some batches were skipped, so the rate is below the setting",
       noHecToken:        "No HEC token. Save one on the Connection page",
+      sent:              "{n} events sent",
     },
     settings: {
       category:          "Preferences",
