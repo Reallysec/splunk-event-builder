@@ -182,4 +182,4 @@ tar -czf event_builder_for_splunk.tar.gz -C splunk-app event_builder_for_splunk
 
 Splunk 是 Splunk LLC 在美国及其他国家/地区的商标或注册商标。Event Builder For Splunk 是独立项目，与 Splunk LLC 及 Cisco 不存在隶属、认可或赞助关系；提及该名称仅用于说明本项目所适配的平台。其他产品名称和商标归各自所有者所有。
 
-Copyright 2025-2026 [安徽斯普兰科信息科技有限公司](https://reallysec.com)
+Copyright 2025-2026 [安徽斯普朗克信息技术有限公司](https://reallysec.com)
