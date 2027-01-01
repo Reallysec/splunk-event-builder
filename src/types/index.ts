@@ -1,0 +1,38 @@
+export interface ConnectionConfig {
+  splunkUrl: string;
+  splunkToken: string;
+  hecUrl: string;
+  hecToken: string;
+  verifySsl: boolean;
+}
+
+export interface Stanza {
+  name: string;          // e.g. "linux_syslog.log"
+  sourcetype: string;    // e.g. "syslog"
+  index: string;         // e.g. "linux"
+  category: string;      // e.g. "Linux"
+  categoryIcon: string;  // emoji
+}
+
+export interface MetricPoint {
+  time: string;
+  eps: number;
+}
+
+export interface IndexStats {
+  index: string;
+  events: number;
+  eps: number;
+}
+
+export type GeneratorStatus = "stopped" | "running" | "paused";
+
+export interface RecentEvent {
+  id: number;
+  time: string;
+  index: string;
+  sourcetype: string;
+  host: string;
+  source: string;
+  event: string;
+}

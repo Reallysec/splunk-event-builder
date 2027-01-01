@@ -1,0 +1,218 @@
+@import "@fontsource/geist-sans/index.css";
+@import "@fontsource/geist-mono/index.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Dark theme (default) ──────────────────────────── */
+:root, [data-theme="dark"] {
+  --bg:        #000000;
+  --bg-2:      #0a0a0a;
+  --bg-3:      #111111;
+  --bg-4:      #1a1a1a;
+  --border:    #1a1a1a;
+  --border-2:  #222222;
+  --border-3:  #333333;
+  --v1:        #ededed;
+  --v2:        #a1a1a1;
+  --v3:        #666666;
+  --v4:        #444444;
+  --grid-line: rgba(255,255,255,0.025);
+  --card-bg:   #0a0a0a;
+  --input-bg:  #0a0a0a;
+  --sidebar-bg:#000000;
+  --shadow-glow: 0 0 20px rgba(0,112,243,0.3);
+}
+
+/* ── Light theme ───────────────────────────────────── */
+[data-theme="light"] {
+  --bg:        #ffffff;
+  --bg-2:      #fafafa;
+  --bg-3:      #f5f5f5;
+  --bg-4:      #ebebeb;
+  --border:    #e8e8e8;
+  --border-2:  #e0e0e0;
+  --border-3:  #cccccc;
+  --v1:        #000000;
+  --v2:        #444444;
+  --v3:        #888888;
+  --v4:        #aaaaaa;
+  --grid-line: transparent;
+  --card-bg:   #ffffff;
+  --input-bg:  #fafafa;
+  --sidebar-bg:#fafafa;
+  --shadow-glow: 0 0 20px rgba(0,112,243,0.2);
+}
+
+/* ── Base ──────────────────────────────────────────── */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #root {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--v1);
+  font-family: "Geist Sans", -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+  transition: background 0.2s, color 0.2s;
+}
+
+/* ── Scrollbar ─────────────────────────────────────── */
+::-webkit-scrollbar       { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 99px; }
+
+/* ── Grid background ───────────────────────────────── */
+.grid-bg {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ── Vercel input ──────────────────────────────────── */
+.v-input {
+  width: 100%;
+  background: var(--input-bg);
+  border: 1px solid var(--border-3);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-family: "Geist Mono", monospace;
+  color: var(--v1);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.2s;
+}
+.v-input::placeholder { color: var(--v4); }
+.v-input:focus {
+  border-color: #0070F3;
+  box-shadow: 0 0 0 3px rgba(0, 112, 243, 0.15);
+}
+
+/* ── Vercel card ───────────────────────────────────── */
+.v-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  transition: border-color 0.2s, background 0.2s;
+}
+.v-card:hover { border-color: var(--border-3); }
+
+/* ── Gradient-glow card ────────────────────────────── */
+.v-card-glow {
+  position: relative;
+  background: var(--card-bg);
+  border-radius: 10px;
+  isolation: isolate;
+  transition: background 0.2s;
+}
+.v-card-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(0,112,243,0.6) 0%, rgba(0,223,216,0.4) 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* ── Buttons ───────────────────────────────────────── */
+.v-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  outline: none;
+  font-family: "Geist Sans", sans-serif;
+}
+.v-btn-primary { background: #0070F3; color: #fff; }
+.v-btn-primary:hover { background: #338ef7; box-shadow: var(--shadow-glow); }
+.v-btn-primary:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+.v-btn-secondary {
+  background: var(--bg-3);
+  color: var(--v1);
+  border: 1px solid var(--border-3);
+}
+.v-btn-secondary:hover { background: var(--bg-4); }
+.v-btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.v-btn-ghost {
+  background: transparent;
+  color: var(--v3);
+  border: 1px solid var(--border-2);
+}
+.v-btn-ghost:hover { color: var(--v1); border-color: var(--border-3); background: var(--bg-3); }
+
+/* ── Status dots ───────────────────────────────────── */
+.dot-green { width:6px;height:6px;border-radius:50%;background:#00CC88;box-shadow:0 0 8px rgba(0,204,136,0.8);animation:pulse-dot 2s ease-in-out infinite; }
+.dot-red   { width:6px;height:6px;border-radius:50%;background:#FF3333;box-shadow:0 0 8px rgba(255,51,51,0.8); }
+.dot-gray  { width:6px;height:6px;border-radius:50%;background:var(--v4); }
+.dot-amber { width:6px;height:6px;border-radius:50%;background:#F5A623;box-shadow:0 0 8px rgba(245,166,35,0.8);animation:pulse-dot 2s ease-in-out infinite; }
+
+/* ── Tag / Badge ───────────────────────────────────── */
+.v-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-family: "Geist Mono", monospace;
+  font-weight: 500;
+  background: var(--bg-3);
+  border: 1px solid var(--border-2);
+  color: var(--v3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+}
+.v-tag-blue {
+  background: rgba(0,112,243,0.1);
+  border-color: rgba(0,112,243,0.25);
+  color: #60a5fa;
+}
+
+/* ── Settings toggle pill ──────────────────────────── */
+.seg-group {
+  display: inline-flex;
+  border: 1px solid var(--border-3);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-3);
+}
+.seg-btn {
+  padding: 6px 16px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--v3);
+  font-family: "Geist Sans", sans-serif;
+}
+.seg-btn:hover { color: var(--v1); }
+.seg-btn.active {
+  background: var(--bg);
+  color: var(--v1);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+
+/* ── Animations ────────────────────────────────────── */
+@keyframes pulse-dot {
+  0%,100% { opacity: 1;   transform: scale(1);    }
+  50%      { opacity: 0.5; transform: scale(0.85); }
+}
