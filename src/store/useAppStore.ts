@@ -62,7 +62,7 @@ export const useAppStore = create<AppState>((set) => ({
     splunkToken: "",
     hecUrl:      "https://localhost:8088",
     hecToken:    "",
-    verifySsl:   false,
+    verifySsl:   true,
   }),
   isConnected: false,
   connectionError: "",

@@ -16,7 +16,7 @@
 
 ## Splunk 配套应用
 
-从 Splunkbase 安装 **[Event Builder For Splunk](https://splunkbase.splunk.com/)** 配套应用，即可获得：
+从 Splunkbase 安装 **[Event Builder For Splunk](https://splunkbase.splunk.com/app/8561)** 配套应用，即可获得：
 
 - 21 个预配置安全索引
 - 所有 42 种数据源类型的字段提取
@@ -29,8 +29,9 @@
 2. 创建 HEC Token：**设置 > 数据输入 > HTTP Event Collector > 新建 Token**
 3. 打开 Event Builder For Splunk 桌面应用
 4. 进入 **设置 > 连接**，输入 HEC 地址和 Token
-5. 点击 **测试连接** 验证
-6. 选择数据源类型并点击 **开始**
+5. 保持 **验证 SSL 证书** 开启。如果 Splunk 使用自签名证书，请将其 CA 加入系统信任；仅在可信的实验网络中才关闭该选项
+6. 点击 **测试连接** 验证
+7. 选择数据源类型并点击 **开始**
 
 ## 支持的数据源类型（42 种）
 
@@ -86,6 +87,10 @@ npm run tauri build
 本项目基于 [Apache License 2.0](LICENSE) 开源。
 
 Copyright 2025-2026 [安徽斯普兰科信息科技有限公司](https://reallysec.com)
+
+## 商标声明
+
+本项目为独立项目，与 Splunk LLC 及 Cisco 无隶属关系，也未获其认可或赞助。Splunk 是 Splunk LLC 在美国及其他国家的商标或注册商标。其他产品名称和商标归各自所有者所有。
 
 ## 开发者
 
