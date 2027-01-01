@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="app-icon.png" width="96" height="96" alt="Event Builder For Splunk">
+  <img src="public/logo.png" width="96" height="96" alt="Event Builder For Splunk">
 </p>
 
 <h1 align="center">Event Builder For Splunk</h1>
