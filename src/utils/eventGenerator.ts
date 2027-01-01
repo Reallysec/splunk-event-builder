@@ -776,23 +776,24 @@ const generators: Record<string, () => string> = {
 };
 
 // ── Main export ───────────────────────────────────────────────────────────────
+let nextStanza = 0;
+
+/** Returns exactly batchSize events, taking turns between the enabled stanzas across calls. */
 export function generateEvents(
   enabledStanzas: Set<string>,
   batchSize: number
 ): HecEvent[] {
   const active = STANZAS.filter(s => enabledStanzas.has(s.name));
   if (active.length === 0 || batchSize === 0) return [];
-  const eventsPerStanza = Math.max(1, Math.ceil(batchSize / active.length));
   const result: HecEvent[] = [];
-  for (const stanza of active) {
+  for (let i = 0; i < batchSize; i++) {
+    const stanza = active[nextStanza++ % active.length];
     const gen = generators[stanza.sourcetype];
-    for (let i = 0; i < eventsPerStanza; i++) {
-      result.push({
-        index: stanza.index, sourcetype: stanza.sourcetype,
-        host: host(), source: stanza.name,
-        event: gen ? gen() : `${ts()} synthetic event from ${stanza.name}`,
-      });
-    }
+    result.push({
+      index: stanza.index, sourcetype: stanza.sourcetype,
+      host: host(), source: stanza.name,
+      event: gen ? gen() : `${ts()} synthetic event from ${stanza.name}`,
+    });
   }
   return result;
 }
