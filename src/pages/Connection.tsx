@@ -1,17 +1,17 @@
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { motion } from "framer-motion";
+import type { CheckResult } from "../types";
 import { useAppStore } from "../store/useAppStore";
 import { PageWrapper } from "../components/PageWrapper";
 import { useT } from "../i18n/useT";
 import { Eye, EyeOff, Loader2, CheckCircle2, XCircle } from "lucide-react";
-import clsx from "clsx";
 
 const item = { hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } };
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.07 } } };
 
 export function Connection() {
-  const { connection, isConnected, connectionError, saveConnection, setConnected } = useAppStore();
+  const { connection, restCheck, hecCheck, saveConnection, setChecks } = useAppStore();
   const t = useT();
   const c = t.connection;
 
@@ -28,14 +28,20 @@ export function Connection() {
 
   async function handleTest() {
     setTesting(true);
-    try {
-      await invoke("test_splunk_connection", { url: draft.splunkUrl, token: draft.splunkToken, verifySsl: draft.verifySsl });
-      setConnected(true);
-    } catch (err) {
-      setConnected(false, String(err));
-    } finally {
-      setTesting(false);
-    }
+    const check = (command: string, url: string, token: string): Promise<CheckResult | null> =>
+      token
+        ? invoke(command, { url, token, verifySsl: draft.verifySsl }).then(
+            () => ({ ok: true, msg: c.connSuccess }),
+            (err) => ({ ok: false, msg: String(err) }),
+          )
+        : Promise.resolve(null);
+    const [rest, hec] = await Promise.all([
+      check("test_splunk_connection", draft.splunkUrl, draft.splunkToken),
+      check("test_hec_connection", draft.hecUrl, draft.hecToken),
+    ]);
+    // Other settings may have been saved meanwhile, after leaving and reopening this page
+    if (useAppStore.getState().connection === connection) setChecks(draft, rest, hec);
+    setTesting(false);
   }
 
   function handleSave() {
@@ -67,24 +73,12 @@ export function Connection() {
           </motion.div>
         )}
 
-        {/* Test result banner */}
-        {!saved && (isConnected || connectionError) && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }}
-            className={clsx("flex items-start gap-3 px-4 py-3 rounded-xl mb-6 text-[12px] font-mono border")}
-            style={isConnected
-              ? { background: "rgba(0,204,136,0.06)", borderColor: "rgba(0,204,136,0.2)", color: "#00CC88" }
-              : { background: "rgba(255,51,51,0.06)",  borderColor: "rgba(255,51,51,0.2)",  color: "#ff6666" }
-            }
-          >
-            {isConnected
-              ? <CheckCircle2 size={14} className="mt-0.5 flex-shrink-0" />
-              : <XCircle      size={14} className="mt-0.5 flex-shrink-0" />
-            }
-            <span className="break-all">
-              {isConnected ? c.connSuccess : connectionError}
-            </span>
-          </motion.div>
+        {/* Test results */}
+        {!saved && (restCheck || hecCheck) && (
+          <div className="space-y-2 mb-6" role="status">
+            {restCheck && <CheckBanner label={c.restApi} result={restCheck} />}
+            {hecCheck && <CheckBanner label="HEC" result={hecCheck} />}
+          </div>
         )}
 
         <motion.div variants={container} initial="hidden" animate="show" className="space-y-3">
@@ -95,7 +89,7 @@ export function Connection() {
                 <p className="text-[13px] font-medium" style={{ color: "var(--v1)" }}>{c.restApi}</p>
                 <p className="text-[11px] font-mono mt-0.5" style={{ color: "var(--v3)" }}>port 8089</p>
               </div>
-              <span className={isConnected ? "dot-green" : "dot-gray"} />
+              <span className={dotClass(restCheck)} />
             </div>
             <div className="space-y-4">
               <Field label={c.splunkUrl}>
@@ -121,9 +115,12 @@ export function Connection() {
 
           {/* HEC */}
           <motion.section variants={item} className="v-card p-5">
-            <div className="mb-5">
-              <p className="text-[13px] font-medium" style={{ color: "var(--v1)" }}>{c.hec}</p>
-              <p className="text-[11px] font-mono mt-0.5" style={{ color: "var(--v3)" }}>port 8088</p>
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <p className="text-[13px] font-medium" style={{ color: "var(--v1)" }}>{c.hec}</p>
+                <p className="text-[11px] font-mono mt-0.5" style={{ color: "var(--v3)" }}>port 8088</p>
+              </div>
+              <span className={dotClass(hecCheck)} />
             </div>
             <div className="space-y-4">
               <Field label={c.hecUrl}>
@@ -161,12 +158,12 @@ export function Connection() {
 
           {/* Action buttons */}
           <motion.div variants={item} className="flex gap-2.5">
-            <button onClick={handleTest} disabled={testing || !draft.splunkToken}
+            <button onClick={handleTest} disabled={testing || (!draft.splunkToken && !draft.hecToken)}
               className="v-btn v-btn-secondary flex-1 justify-center py-2.5">
               {testing && <Loader2 size={13} className="animate-spin" />}
               {testing ? c.testing : c.testConnection}
             </button>
-            <button onClick={handleSave} disabled={!draft.hecToken}
+            <button onClick={handleSave} disabled={testing || !draft.hecToken}
               className="v-btn v-btn-primary flex-1 justify-center py-2.5">
               {c.establish}
             </button>
@@ -174,6 +171,27 @@ export function Connection() {
         </motion.div>
       </div>
     </PageWrapper>
+  );
+}
+
+function dotClass(result: CheckResult | null) {
+  return result === null ? "dot-gray" : result.ok ? "dot-green" : "dot-red";
+}
+
+function CheckBanner({ label, result }: { label: string; result: CheckResult }) {
+  const Icon = result.ok ? CheckCircle2 : XCircle;
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }}
+      className="flex items-start gap-3 px-4 py-3 rounded-xl text-[12px] font-mono border"
+      style={result.ok
+        ? { background: "rgba(0,204,136,0.06)", borderColor: "rgba(0,204,136,0.2)", color: "#00CC88" }
+        : { background: "rgba(255,51,51,0.06)",  borderColor: "rgba(255,51,51,0.2)",  color: "#ff6666" }
+      }
+    >
+      <Icon size={14} className="mt-0.5 flex-shrink-0" />
+      <span className="break-all">{label}: {result.msg}</span>
+    </motion.div>
   );
 }
 

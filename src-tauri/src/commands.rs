@@ -83,6 +83,33 @@ pub async fn test_splunk_connection(
     }
 }
 
+/// Test the HEC URL and token (port 8088) without indexing anything
+#[tauri::command]
+pub async fn test_hec_connection(url: String, token: String, verify_ssl: bool) -> Result<(), String> {
+    let endpoint = format!("{}/services/collector/event", url.trim_end_matches('/'));
+    let resp = http_client(verify_ssl, 10)?
+        .post(&endpoint)
+        .header("Authorization", format!("Splunk {}", token))
+        .body("")
+        .send()
+        .await
+        .map_err(|e| describe_error("连接失败", e, verify_ssl))?;
+
+    let status = resp.status();
+    let body = resp.text().await.unwrap_or_default();
+    if accepts_token(&body) {
+        Ok(())
+    } else {
+        Err(format!("HTTP {}: {}", status, body))
+    }
+}
+
+/// HEC checks the token before the body, so an empty request with a valid token
+/// is answered with code 5, "No data".
+fn accepts_token(body: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(body).is_ok_and(|v| v["code"] == 5)
+}
+
 /// Send a batch of events via HTTP Event Collector (port 8088)
 #[tauri::command]
 pub async fn send_hec_events(
@@ -133,4 +160,19 @@ pub async fn read_file(path: String) -> Result<String, String> {
 #[tauri::command]
 pub async fn write_file(path: String, content: String) -> Result<(), String> {
     std::fs::write(&path, content).map_err(|e| format!("写入文件失败: {}", e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::accepts_token;
+
+    #[test]
+    fn only_no_data_means_the_hec_token_is_accepted() {
+        assert!(accepts_token(r#"{"text":"No data","code":5}"#));
+        assert!(!accepts_token(r#"{"text":"Invalid token","code":4}"#));
+        assert!(!accepts_token(r#"{"text":"Token disabled","code":1}"#));
+        assert!(!accepts_token(r#"{"text":"Data channel is missing","code":10}"#));
+        assert!(!accepts_token("<html>404 Not Found</html>"));
+        assert!(!accepts_token(""));
+    }
 }

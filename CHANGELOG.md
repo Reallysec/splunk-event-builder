@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.0.2 — 2027-01-01
+
+### Fixes
+- Events keep being generated and sent when you leave the Monitor page or hide the window
+- The EPS setting is now the real total rate. Before, about a tenth of it was sent, or far more than it with many log types selected
+- EPS, total events and per-index figures count only events Splunk accepted, and start from zero on each start
+- "Test Connection" also checks the HEC URL and token, and works when only HEC is filled in
+- A warning appears when Splunk answers too slowly to keep up with the EPS setting
+- The Event Log shows a sample of each batch, and stands still while an event is open
+- "Connected" now requires a working HEC connection, because events are sent through it
+- Saving different connection settings clears the old "Connected" state
+
 ## v2.0.1 — 2027-01-01
 
 Initial public release.

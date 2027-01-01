@@ -150,8 +150,7 @@ function EventDetail({ ev }: { ev: RecentEvent }) {
 }
 
 // ── Log row ────────────────────────────────────────────────────────────────────
-function LogRow({ ev }: { ev: RecentEvent }) {
-  const [open, setOpen] = useState(false);
+function LogRow({ ev, open, onToggle }: { ev: RecentEvent; open: boolean; onToggle: () => void }) {
   const c = ic(ev.index);
 
   return (
@@ -159,7 +158,7 @@ function LogRow({ ev }: { ev: RecentEvent }) {
       {/* Summary row */}
       <div
         className="flex items-center gap-0 cursor-pointer select-none group"
-        onClick={() => setOpen(o => !o)}
+        onClick={onToggle}
         style={{ background: open ? "var(--bg-2)" : "transparent" }}
         onMouseEnter={e => { if (!open) (e.currentTarget as HTMLElement).style.background = "var(--bg-2)"; }}
         onMouseLeave={e => { if (!open) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
@@ -231,6 +230,23 @@ export function EventLog() {
   const { recentEvents, clearRecentEvents, status } = useAppStore();
   const t = useT();
   const el = t.eventLog;
+  const [openIds, setOpenIds] = useState<Set<number>>(new Set());
+  // While a row is open the list stands still, so new events cannot push it out
+  const [frozen, setFrozen] = useState<RecentEvent[] | null>(null);
+  const rows = frozen ?? recentEvents;
+
+  function toggle(id: number) {
+    const next = new Set(openIds);
+    next.has(id) ? next.delete(id) : next.add(id);
+    setOpenIds(next);
+    setFrozen(next.size > 0 ? rows : null);
+  }
+
+  function clear() {
+    clearRecentEvents();
+    setOpenIds(new Set());
+    setFrozen(null);
+  }
 
   return (
     <PageWrapper>
@@ -246,11 +262,11 @@ export function EventLog() {
                 style={{ color: "var(--v1)" }}>{el.title}</h1>
           </div>
           <div className="flex items-center gap-4">
-            {recentEvents.length > 0 && (
+            {rows.length > 0 && (
               <div className="flex items-center gap-1.5">
                 <Activity size={11} style={{ color: "var(--v4)" }} />
                 <span className="text-[11px] font-mono tabular-nums" style={{ color: "var(--v4)" }}>
-                  {recentEvents.length} {el.events}
+                  {rows.length} {el.events}
                 </span>
               </div>
             )}
@@ -260,9 +276,9 @@ export function EventLog() {
                 {status === "running" ? el.running : status === "paused" ? el.paused : el.stopped}
               </span>
             </div>
-            {recentEvents.length > 0 && (
+            {rows.length > 0 && (
               <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-                onClick={clearRecentEvents} className="v-btn v-btn-ghost">
+                onClick={clear} className="v-btn v-btn-ghost">
                 <Trash2 size={11} />{el.clear}
               </motion.button>
             )}
@@ -270,7 +286,7 @@ export function EventLog() {
         </div>
 
         {/* Column headers */}
-        {recentEvents.length > 0 && (
+        {rows.length > 0 && (
           <div className="flex items-center gap-0 px-0 py-1.5 border-b flex-shrink-0"
                style={{ borderColor: "var(--border)", background: "var(--bg-2)" }}>
             <div className="w-[3px] flex-shrink-0" />
@@ -290,14 +306,16 @@ export function EventLog() {
 
         {/* List */}
         <div className="flex-1 overflow-y-auto min-h-0">
-          {recentEvents.length === 0 ? (
+          {rows.length === 0 ? (
             <div className="flex items-center justify-center h-full">
               <p className="text-[12px] font-mono text-center px-8" style={{ color: "var(--v4)" }}>
                 {el.noEvents}
               </p>
             </div>
           ) : (
-            recentEvents.map(ev => <LogRow key={ev.id} ev={ev} />)
+            rows.map(ev => (
+              <LogRow key={ev.id} ev={ev} open={openIds.has(ev.id)} onToggle={() => toggle(ev.id)} />
+            ))
           )}
         </div>
       </div>

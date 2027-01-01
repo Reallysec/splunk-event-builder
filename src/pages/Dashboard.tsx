@@ -14,7 +14,7 @@ export function Dashboard() {
   const navigate = useNavigate();
   const t = useT();
   const d = t.dashboard;
-  const latestEps = metrics.length ? metrics[metrics.length - 1].eps : 0;
+  const latestEps = status === "running" && metrics.length ? metrics[metrics.length - 1].eps : 0;
 
   const stats = [
     {

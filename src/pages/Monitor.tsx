@@ -1,11 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "../store/useAppStore";
-import { STANZAS } from "../constants/stanzas";
 import { PageWrapper } from "../components/PageWrapper";
 import { useT } from "../i18n/useT";
-import { generateEvents } from "../utils/eventGenerator";
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
@@ -13,59 +9,11 @@ import { Play, Pause, Square, AlertTriangle, CheckCircle2, XCircle } from "lucid
 
 export function Monitor() {
   const {
-    status, enabledStanzas, metrics, indexStats, connection, defaultEps,
-    setStatus, addMetricPoint, updateIndexStats, addRecentEvents,
+    status, enabledStanzas, metrics, indexStats, hecStatus, setStatus,
   } = useAppStore();
   const t = useT();
   const m = t.monitor;
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const latestEps = metrics.length ? metrics[metrics.length - 1].eps : 0;
-  const [hecStatus, setHecStatus] = useState<{ ok: boolean; msg: string } | null>(null);
-
-  useEffect(() => {
-    if (status === "running") {
-      timerRef.current = setInterval(async () => {
-        // 1. Generate real events and send via HEC
-        const batchSize = Math.max(1, Math.round(defaultEps / 10));
-        const events = generateEvents(enabledStanzas, batchSize);
-
-        if (events.length > 0 && connection.hecToken) {
-          invoke("send_hec_events", {
-            hecUrl:   connection.hecUrl,
-            hecToken: connection.hecToken,
-            verifySsl: connection.verifySsl,
-            events,
-          }).then((msg) => {
-            setHecStatus({ ok: true, msg: String(msg) });
-          }).catch((err) => {
-            setHecStatus({ ok: false, msg: String(err) });
-          });
-        } else if (!connection.hecToken) {
-          setHecStatus({ ok: false, msg: "HEC Token 未配置，请前往连接配置页面保存" });
-        }
-
-        // Store events for log preview
-        if (events.length > 0) {
-          addRecentEvents(events);
-        }
-
-        // 2. Update UI metrics
-        const eps = parseFloat((events.length * 10).toFixed(1));
-        addMetricPoint(eps);
-        const map: Record<string, number> = {};
-        STANZAS.filter(s => enabledStanzas.has(s.name)).forEach(s => {
-          map[s.index] = (map[s.index] ?? 0) + Math.round(Math.random() * 5 + 1);
-        });
-        updateIndexStats(
-          Object.entries(map).map(([index, e]) => ({ index, events: e * 60, eps: e }))
-        );
-      }, 1000);
-    } else {
-      if (timerRef.current) clearInterval(timerRef.current);
-      if (status === "stopped") setHecStatus(null);
-    }
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [status, enabledStanzas, connection, defaultEps]);
+  const latestEps = status === "running" && metrics.length ? metrics[metrics.length - 1].eps : 0;
 
   const canStart = enabledStanzas.size > 0 && status === "stopped";
   const canPause = status === "running" || status === "paused";

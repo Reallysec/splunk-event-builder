@@ -21,8 +21,12 @@ export interface MetricPoint {
 
 export interface IndexStats {
   index: string;
-  events: number;
   eps: number;
+}
+
+export interface CheckResult {
+  ok: boolean;
+  msg: string;
 }
 
 export type GeneratorStatus = "stopped" | "running" | "paused";

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import { useAppStore } from "./store/useAppStore";
+import { useGenerator } from "./useGenerator";
 import { Layout } from "./components/Layout";
 import { Dashboard } from "./pages/Dashboard";
 import { Connection } from "./pages/Connection";
@@ -28,6 +29,7 @@ function AnimatedRoutes() {
 
 export default function App() {
   const theme = useAppStore((s) => s.theme);
+  useGenerator();
 
   // Apply theme on mount and whenever it changes
   useEffect(() => {

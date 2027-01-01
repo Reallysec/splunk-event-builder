@@ -95,7 +95,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
           )}
           <p className="text-[10px] font-mono pt-1" style={{ color: "var(--border-3)" }}>
-            Event Builder For Splunk v2.0.1
+            Event Builder For Splunk v2.0.2
           </p>
         </div>
       </aside>

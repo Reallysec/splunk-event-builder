@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { ConnectionConfig, GeneratorStatus, MetricPoint, IndexStats, RecentEvent } from "../types";
+import { ConnectionConfig, GeneratorStatus, MetricPoint, IndexStats, RecentEvent, CheckResult } from "../types";
 import type { Lang } from "../i18n/translations";
 
 let _nextEventId = 0;
@@ -9,15 +9,19 @@ type Theme = "dark" | "light";
 interface AppState {
   // Connection
   connection: ConnectionConfig;
-  isConnected: boolean;
-  connectionError: string;
+  isConnected: boolean;              // HEC works, and REST too if it was tested
+  restCheck: CheckResult | null;     // null = not tested
+  hecCheck: CheckResult | null;
+  testedConnection: ConnectionConfig | null;
 
   // Stanzas
   enabledStanzas: Set<string>;
 
   // Generator
   status: GeneratorStatus;
-  totalEvents: number;
+  runId: number;                     // changes on every start, not on resume
+  hecStatus: CheckResult | null;     // result of the latest batch
+  totalEvents: number;               // accepted by Splunk in this run
   metrics: MetricPoint[];
   indexStats: IndexStats[];
   recentEvents: RecentEvent[];
@@ -31,14 +35,15 @@ interface AppState {
   // Actions
   setConnection: (cfg: Partial<ConnectionConfig>) => void;
   saveConnection: (cfg: ConnectionConfig) => void;
-  setConnected: (ok: boolean, error?: string) => void;
+  setChecks: (tested: ConnectionConfig, rest: CheckResult | null, hec: CheckResult | null) => void;
   toggleStanza: (name: string) => void;
   enableCategory: (category: string, stanzaNames: string[]) => void;
   disableCategory: (category: string, stanzaNames: string[]) => void;
   disableAll: () => void;
   setStatus: (s: GeneratorStatus) => void;
-  addMetricPoint: (eps: number) => void;
-  updateIndexStats: (stats: IndexStats[]) => void;
+  setHecStatus: (s: CheckResult) => void;
+  addSentEvents: (count: number) => void;
+  recordSecond: (sentByIndex: Record<string, number>) => void;
   addRecentEvents: (events: Array<{ index: string; sourcetype: string; host: string; source: string; event: string }>) => void;
   clearRecentEvents: () => void;
   setTheme: (t: Theme) => void;
@@ -65,10 +70,14 @@ export const useAppStore = create<AppState>((set) => ({
     verifySsl:   true,
   }),
   isConnected: false,
-  connectionError: "",
+  restCheck: null,
+  hecCheck: null,
+  testedConnection: null,
 
   enabledStanzas: new Set<string>(),
   status: "stopped",
+  runId: 0,
+  hecStatus: null,
   totalEvents: 0,
   metrics: [],
   indexStats: [],
@@ -85,11 +94,22 @@ export const useAppStore = create<AppState>((set) => ({
 
   saveConnection: (cfg) => {
     localStorage.setItem("eg-connection", JSON.stringify(cfg));
-    set({ connection: cfg });
+    set((s) => {
+      const t = s.testedConnection;
+      const stillValid = t !== null
+        && t.splunkUrl === cfg.splunkUrl && t.splunkToken === cfg.splunkToken
+        && t.hecUrl === cfg.hecUrl && t.hecToken === cfg.hecToken
+        && t.verifySsl === cfg.verifySsl;
+      return stillValid
+        ? { connection: cfg }
+        : { connection: cfg, isConnected: false, restCheck: null, hecCheck: null, testedConnection: null };
+    });
   },
 
-  setConnected: (ok, error = "") =>
-    set({ isConnected: ok, connectionError: error }),
+  setChecks: (testedConnection, restCheck, hecCheck) => {
+    const isConnected = hecCheck?.ok === true && restCheck?.ok !== false;
+    set({ testedConnection, restCheck, hecCheck, isConnected });
+  },
 
   toggleStanza: (name) =>
     set((s) => {
@@ -114,16 +134,30 @@ export const useAppStore = create<AppState>((set) => ({
 
   disableAll: () => set({ enabledStanzas: new Set() }),
 
-  setStatus: (status) => set({ status }),
-
-  addMetricPoint: (eps) =>
+  setStatus: (status) =>
     set((s) => {
-      const now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
-      const metrics = [...s.metrics, { time: now, eps }].slice(-60);
-      return { metrics, totalEvents: s.totalEvents + eps };
+      if (status === "stopped") return { status, hecStatus: null };
+      if (status === "running" && s.status === "stopped") {
+        return { status, runId: s.runId + 1, totalEvents: 0, metrics: [], indexStats: [] };
+      }
+      return { status };
     }),
 
-  updateIndexStats: (indexStats) => set({ indexStats }),
+  setHecStatus: (hecStatus) => set({ hecStatus }),
+
+  addSentEvents: (count) => set((s) => ({ totalEvents: s.totalEvents + count })),
+
+  recordSecond: (sentByIndex) =>
+    set((s) => {
+      const time = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+      const eps = Object.values(sentByIndex).reduce((a, b) => a + b, 0);
+      // Keep every index seen in this run, so the list does not jump at low rates
+      const indexes = new Set([...s.indexStats.map((i) => i.index), ...Object.keys(sentByIndex)]);
+      return {
+        metrics: [...s.metrics, { time, eps }].slice(-60),
+        indexStats: [...indexes].map((index) => ({ index, eps: sentByIndex[index] ?? 0 })),
+      };
+    }),
 
   addRecentEvents: (events) =>
     set((s) => {
